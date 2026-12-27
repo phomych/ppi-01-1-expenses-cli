@@ -1,0 +1,17 @@
+{
+  "name": "expenses-cli",
+  "version": "1.0.0",
+  "description": "CLI-інструмент для обліку особистих витрат (ПР1, частина 1, варіант 1)",
+  "private": true,
+  "type": "module",
+  "bin": { "expenses": "dist/src/index.js" },
+  "scripts": {
+    "build": "tsc",
+    "test": "tsc && node --test \"dist/tests/*.test.js\""
+  },
+  "engines": { "node": ">=22" },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.1.2"
+  }
+}
