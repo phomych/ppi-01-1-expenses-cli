@@ -2,8 +2,12 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { isIsoDate, type Expense, type ExpenseFile } from "./types.js";
 
-export class StorageError extends Error {}
+/** Проблема з файлом даних: повідомлення можна показувати користувачеві. */
+export class StorageError extends Error {
+  override name = "StorageError";
+}
 
+/** Читає витрати; якщо файлу ще немає, повертає порожній список. */
 export async function loadExpenses(filePath: string): Promise<Expense[]> {
   let raw: string;
   try {
@@ -29,6 +33,7 @@ export async function loadExpenses(filePath: string): Promise<Expense[]> {
   return data.expenses;
 }
 
+/** Записує весь список через тимчасовий файл, щоб збій не зіпсував дані. */
 export async function saveExpenses(filePath: string, expenses: readonly Expense[]): Promise<void> {
   const data: ExpenseFile = { version: 1, expenses: [...expenses] };
   const tempPath = `${filePath}.tmp`;
@@ -49,13 +54,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isExpense(value: unknown): value is Expense {
   return (
     isRecord(value) &&
-    typeof value.id === "string" &&
+    typeof value.id === "number" &&
+    Number.isSafeInteger(value.id) &&
     typeof value.date === "string" &&
     isIsoDate(value.date) &&
     typeof value.category === "string" &&
-    typeof value.amountKopiykas === "number" &&
-    Number.isSafeInteger(value.amountKopiykas) &&
-    value.amountKopiykas > 0 &&
+    typeof value.amountCents === "number" &&
+    Number.isSafeInteger(value.amountCents) &&
+    value.amountCents > 0 &&
     typeof value.description === "string"
   );
 }

@@ -1,24 +1,4 @@
-export interface Expense {
-  id: number;
-  date: string; // РРРР-ММ-ДД
-  category: string;
-  amountCents: number;
-  description: string;
-}
-
-/** Задані умови поєднуються через «і», відсутні (undefined) ігноруються. */
-export interface ExpenseFilter {
-  category?: string | undefined;
-  date?: string | undefined;
-  from?: string | undefined; // включно
-  to?: string | undefined; // включно
-}
-
-export interface CategoryTotal {
-  category: string; // написання з першої витрати цієї категорії, без пробілів по краях
-  totalCents: number;
-  count: number;
-}
+import type { CategoryTotal, Expense, ExpenseFilter } from "./types.js";
 
 /** Ключ для порівняння категорій: без регістру та пробілів по краях. */
 function categoryKey(category: string): string {
@@ -26,6 +6,7 @@ function categoryKey(category: string): string {
   return category.normalize("NFC").trim().toLowerCase();
 }
 
+/** Повертає витрати, які відповідають усім заданим умовам. */
 export function filterExpenses(
   expenses: readonly Expense[],
   filter: Readonly<ExpenseFilter>,
@@ -43,10 +24,12 @@ export function filterExpenses(
   );
 }
 
+/** Загальна сума в копійках. */
 export function totalCents(expenses: readonly Expense[]): number {
   return expenses.reduce((sum, expense) => sum + expense.amountCents, 0);
 }
 
+/** Суми за категоріями, від найбільшої до найменшої. */
 export function totalsByCategory(expenses: readonly Expense[]): CategoryTotal[] {
   const groups = new Map<string, CategoryTotal>();
 
