@@ -64,4 +64,31 @@ describe("програма цілком", () => {
     assert.equal(await cli("list"), 1);
     assert.match(errors[0] ?? "", /Неочікувана структура/);
   });
+
+  // Зауваження 2 і 4 з перевірки ChatGPT, див. ai-session.md
+  const stored = (changes: object) => ({
+    id: 1, date: "2026-12-27", category: "їжа", amountCents: 100, description: "Обід", ...changes,
+  });
+  const invalidFiles: [name: string, expenses: object[]][] = [
+    ["від'ємний id", [stored({ id: -5 })]],
+    ["однакові id", [stored({}), stored({ category: "транспорт" })]],
+    ["порожню категорію", [stored({ category: " " })]],
+    ["порожній опис", [stored({ description: "" })]],
+  ];
+  for (const [name, expenses] of invalidFiles) {
+    it(`не приймає файл, який має ${name}`, async () => {
+      file = join(dir, "invalid.json");
+      await writeFile(file, JSON.stringify({ version: 1, expenses }));
+      assert.equal(await cli("list"), 1);
+      assert.match(errors[0] ?? "", /Неочікувана структура/);
+    });
+  }
+
+  it("не записує дані, які потім не зможе прочитати", async () => {
+    file = join(dir, "max-id.json");
+    const before = JSON.stringify({ version: 1, expenses: [stored({ id: Number.MAX_SAFE_INTEGER })] });
+    await writeFile(file, before);
+    assert.equal(await cli("add", "--amount", "5", "--category", "їжа", "--description", "Кава"), 1);
+    assert.equal(await readFile(file, "utf8"), before);
+  });
 });

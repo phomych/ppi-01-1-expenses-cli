@@ -36,6 +36,10 @@ export async function loadExpenses(filePath: string): Promise<Expense[]> {
 /** Записує весь список через тимчасовий файл, щоб збій не зіпсував дані. */
 export async function saveExpenses(filePath: string, expenses: readonly Expense[]): Promise<void> {
   const data: ExpenseFile = { version: 1, expenses: [...expenses] };
+  // Інакше наступний запуск не зміг би відкрити файл
+  if (!isExpenseFile(data)) {
+    throw new StorageError(`Некоректні дані, файл ${filePath} не змінено`);
+  }
   const tempPath = `${filePath}.tmp`;
 
   try {
@@ -56,13 +60,16 @@ function isExpense(value: unknown): value is Expense {
     isRecord(value) &&
     typeof value.id === "number" &&
     Number.isSafeInteger(value.id) &&
+    value.id > 0 &&
     typeof value.date === "string" &&
     isIsoDate(value.date) &&
     typeof value.category === "string" &&
+    value.category.trim() !== "" &&
     typeof value.amountCents === "number" &&
     Number.isSafeInteger(value.amountCents) &&
     value.amountCents > 0 &&
-    typeof value.description === "string"
+    typeof value.description === "string" &&
+    value.description.trim() !== ""
   );
 }
 
@@ -71,6 +78,7 @@ function isExpenseFile(value: unknown): value is ExpenseFile {
     isRecord(value) &&
     value.version === 1 &&
     Array.isArray(value.expenses) &&
-    value.expenses.every(isExpense)
+    value.expenses.every(isExpense) &&
+    new Set(value.expenses.map((expense) => expense.id)).size === value.expenses.length
   );
 }
